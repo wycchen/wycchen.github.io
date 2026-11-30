@@ -32,7 +32,7 @@
 			'ui.curated': 'Curated', 'lead.selected': 'A hand-picked selection — not a complete list.',
 			'sel.publications': 'Selected publications', 'sel.projects': 'Selected projects', 'sel.honors': 'Selected honors',
 			'sel.items': '{n} items', 'sel.full': 'For the complete record, see the CV.',
-			'sec.contact': 'Get in touch', 'sec.links': 'Profiles', 'sec.cv': 'Curriculum vitae', 'lead.cv': 'Download the full CV as a PDF.',
+			'sec.contact': 'Get in touch', 'sec.links': 'Profiles', 'sec.lab': 'Lab information',
 			'lead.publications': 'Representative journal articles, conference papers, patents and preprints.',
 			'lead.projects': 'Representative funded research projects and lab research directions.',
 			'lead.honors': 'Selected awards, fellowships and recognitions.',
@@ -69,7 +69,7 @@
 			'ui.curated': '精選', 'lead.selected': '經過挑選的代表性項目，並非完整清單。',
 			'sel.publications': '精選著作', 'sel.projects': '精選計畫', 'sel.honors': '精選榮譽',
 			'sel.items': '{n} 項', 'sel.full': '完整紀錄請見履歷。',
-			'sec.contact': '聯絡方式', 'sec.links': '學術檔案', 'sec.cv': '個人履歷', 'lead.cv': '下載完整履歷（PDF）。',
+			'sec.contact': '聯絡方式', 'sec.links': '學術檔案', 'sec.lab': '實驗室資訊',
 			'lead.publications': '代表性的期刊、研討會論文、專利與預印本。',
 			'lead.projects': '代表性的研究計畫與實驗室研究方向。',
 			'lead.honors': '精選的獲獎、獎助與榮譽。',
@@ -106,7 +106,7 @@
 			'ui.curated': '厳選', 'lead.selected': '代表的なものを厳選して掲載しています（全件ではありません）。',
 			'sel.publications': '主要論文・著作', 'sel.projects': '主な研究プロジェクト', 'sel.honors': '主な受賞',
 			'sel.items': '{n} 件', 'sel.full': '全業績は履歴書をご覧ください。',
-			'sec.contact': 'お問い合わせ', 'sec.links': '研究者プロフィール', 'sec.cv': '履歴書', 'lead.cv': '履歴書（PDF）をダウンロードできます。',
+			'sec.contact': 'お問い合わせ', 'sec.links': '研究者プロフィール', 'sec.lab': '研究室情報',
 			'lead.publications': '代表的な学術論文、国際会議論文、特許、プレプリント。',
 			'lead.projects': '代表的な研究助成プロジェクトと研究室の研究テーマ。',
 			'lead.honors': '主な受賞、フェローシップ、表彰。',
@@ -298,7 +298,7 @@
 			['github', 'fa-brands fa-github', 'links.github'],
 			['selected_pubs', 'fa-solid fa-bookmark', 'links.selected']
 		].filter(function (d) { return site[d[0]]; }).map(function (d) {
-			return { url: site[d[0]], icon: d[1], label: t(d[2]) };
+			return { key: d[0], url: site[d[0]], icon: d[1], label: t(d[2]) };
 		});
 	}
 
@@ -538,7 +538,12 @@
 	}
 	function externalLinks(scope) {
 		$$('a[href^="http"]', scope).forEach(function (a) {
-			if (a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
+			if (a.hostname === location.hostname) return;
+			a.target = '_blank'; a.rel = 'noopener';
+			// 外部連結後面加「↗」，和學術檔案清單一樣（已有圖示或是圖片連結的不加）
+			if (!a.querySelector('.ext, .ext-i, img') && !a.classList.contains('pill-link')) {
+				a.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-arrow-up-right-from-square ext-i" aria-hidden="true"></i>');
+			}
 		});
 	}
 	function isSelected(key) { return SELECTED.some(function (d) { return d[0] === key; }); }
@@ -583,7 +588,7 @@
 				el.innerHTML = '<ol class="news-mini">' + list.slice(0, HOME_NEWS_LIMIT).map(function (n) {
 					return '<li><a href="#/news/' + encodeURIComponent(n.slug) + '">' +
 						'<time datetime="' + esc(n.date) + '">' + fmtDate(n.date) + '</time>' +
-						'<span class="nm-title" lang="zh-Hant-TW">' + (n.pinned ? '<i class="fa-solid fa-thumbtack pin" aria-label="' + esc(t('ui.pinned')) + '"></i>' : '') + esc(n.title) + '</span></a></li>';
+						'<span class="nm-title" lang="zh-Hant-TW"' + gtAttr() + '>' + (n.pinned ? '<i class="fa-solid fa-thumbtack pin" aria-label="' + esc(t('ui.pinned')) + '"></i>' : '') + esc(n.title) + '</span></a></li>';
 				}).join('') + '</ol>';
 			}).catch(function (e) { showError($('#ov-news'), e); });
 
@@ -656,9 +661,9 @@
 								g.items.map(function (n) {
 									var body = n.body;
 									return '<li id="n-' + esc(n.slug) + '"><details data-slug="' + esc(n.slug) + '"' + (openSet[n.slug] ? ' open' : '') + '>' +
-										'<summary><time datetime="' + esc(n.date) + '">' + fmtDate(n.date) + '</time><span class="nl-title" lang="zh-Hant-TW">' + esc(n.title) + '</span>' +
+										'<summary><time datetime="' + esc(n.date) + '">' + fmtDate(n.date) + '</time><span class="nl-title" lang="zh-Hant-TW"' + gtAttr() + '>' + esc(n.title) + '</span>' +
 										(body ? '<i class="fa-solid fa-chevron-down caret" aria-hidden="true"></i>' : '') + '</summary>' +
-										(body ? '<div class="nl-body md" lang="zh-Hant-TW">' + newsMd(body) + '</div>' : '') + '</details></li>';
+										(body ? '<div class="nl-body md" lang="zh-Hant-TW"' + gtAttr() + '>' + newsMd(body) + '</div>' : '') + '</details></li>';
 								}).join('') + '</ul></section>';
 						}).join('') + '</div>' : emptyBox(r));
 					externalLinks(el);
@@ -685,20 +690,25 @@
 			});
 			if (pick('office')) row('fa-solid fa-door-open', t('contact.office'), esc(pick('office')));
 			if (pick('address')) row('fa-solid fa-location-dot', t('contact.address'), esc(pick('address')));
-			if (site.phone) row('fa-solid fa-phone', t('contact.phone'), esc(site.phone));
-			if (site.lab_phone) row('fa-solid fa-phone', t('contact.labPhone'), esc(site.lab_phone));
-			if (pick('lab')) row('fa-solid fa-flask', t('contact.lab'), site.lab_url ? '<a href="' + esc(site.lab_url) + '">' + esc(pick('lab')) + '</a>' : esc(pick('lab')));
+			if (site.phone) row('fa-solid fa-phone', t('contact.phone'), telLink(site.phone));
 
+			// 實驗室資訊（原本聯絡清單裡的實驗室與實驗室電話移到這裡）
+			var lab = [];
+			if (pick('lab')) lab.push('<div class="c-row"><dt><i class="fa-solid fa-flask" aria-hidden="true"></i>' + esc(t('contact.lab')) + '</dt><dd>' +
+				(site.lab_url ? '<a href="' + esc(site.lab_url) + '">' + esc(pick('lab')) + '</a>' : esc(pick('lab'))) + '</dd></div>');
+			if (site.lab_phone) lab.push('<div class="c-row"><dt><i class="fa-solid fa-phone" aria-hidden="true"></i>' + esc(t('contact.labPhone')) + '</dt><dd>' + telLink(site.lab_phone) + '</dd></div>');
+
+			// 版面：上方一條醒目提示；下方三張等高卡片（聯絡方式／實驗室資訊／學術檔案）
+			var links = linkDefs().filter(function (d) { return d.key !== 'lab_url'; });
 			view.innerHTML = pageHead('contact', 'fa-at') +
+				card('c-note', '', '<i class="fa-solid fa-bullhorn c-note-icon" aria-hidden="true"></i><div class="md" id="ct-note">' + loading() + '</div>') +
 				'<div class="contact">' +
-				card('c-info', '', '<dl class="c-list">' + rows.join('') + '</dl>') +
-				'<div class="contact-side">' +
-				card('c-note', '', '<div class="md" id="ct-note">' + loading() + '</div>') +
-				card('c-cv', esc(t('sec.cv')), '<p>' + esc(t('lead.cv')) + '</p><a class="btn btn-primary js-cv"' + (site.cv ? ' href="' + esc(site.cv) + '"' : '') + ' download><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>' + esc(t('ui.cv')) + '</a>') +
-				card('c-links', esc(t('sec.links')), '<ul class="link-list">' + linkDefs().map(function (d) {
+				card('c-info', esc(t('sec.contact')), '<dl class="c-list">' + rows.join('') + '</dl>') +
+				(lab.length ? card('c-lab', esc(t('sec.lab')), '<dl class="c-list">' + lab.join('') + '</dl>') : '') +
+				(links.length ? card('c-links', esc(t('sec.links')), '<ul class="link-list">' + links.map(function (d) {
 					return '<li><a href="' + esc(d.url) + '"><i class="' + d.icon + '" aria-hidden="true"></i><span>' + esc(d.label) + '</span><i class="fa-solid fa-arrow-up-right-from-square ext" aria-hidden="true"></i></a></li>';
-				}).join('') + '</ul>') +
-				'</div></div>';
+				}).join('') + '</ul>') : '') +
+				'</div>';
 			externalLinks(view);
 			checkCv();
 			loadContent('contact').then(function (s) { $('#ct-note').innerHTML = md(stripComments(s)); externalLinks($('#ct-note')); })
@@ -722,6 +732,13 @@
 			view.innerHTML = '<div class="empty"><i class="fa-regular fa-compass" aria-hidden="true"></i><p>' + esc(t('ui.notFound')) + '</p><a class="btn btn-sm" href="#/">' + esc(t('ui.home')) + '</a></div>';
 		}
 	};
+
+	// 電話號碼可直接撥打：「+886-2-2771-2171 ext. 4278」→ tel:+886227712171,4278（逗號＝等候後撥分機）
+	function telLink(num) {
+		var m = String(num).split(/\s*(?:ext\.?|#|分機|轉)\s*/i);
+		var href = m[0].replace(/[^\d+]/g, '') + (m[1] ? ',' + m[1].replace(/\D/g, '') : '');
+		return '<a href="tel:' + esc(href) + '">' + esc(num) + '</a>';
+	}
 
 	function linksRow() {
 		var d = linkDefs().filter(function (x) { return /dblp|scholar|orcid|hackmd/.test(x.url); });
@@ -811,6 +828,125 @@
 		root.setAttribute('lang', HTML_LANG[l]);
 		store('yc-lang', l);
 		applyStaticI18n(); renderProfile(); render(false);
+		gtApply();
+	}
+
+	/* =========================================================
+	 * 公告機器翻譯（Google 翻譯，與 GTranslate 同一個引擎）
+	 * 其他內容都有人工中英日版本，不翻譯（整頁 translate="no"）；
+	 * 只有「只寫中文」的公告（標題、內文）在英文／日文介面標成 data-gt，送去翻成目前語言。
+	 * 公告裡的人名、校名用 site.md 的固定譯名，英文字串（論文題目、期刊、活動名稱）原樣保留。
+	 * ========================================================= */
+	var GT_SOURCE = 'zh-TW';
+	var gt = { timer: null };
+	function gtAttr() { return lang() === 'zh' ? '' : ' data-gt translate="yes"'; }
+	// 固定譯名：site.md 的 name／univ／univ_short（長的先比對）
+	function gtTerms() {
+		return ['name', 'univ', 'univ_short'].map(function (k) { return [site[k + '_zh'], pick(k)]; })
+			.filter(function (p) { return p[0] && p[1]; })
+			.sort(function (a, b) { return b[0].length - a[0].length; });
+	}
+	function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+	// 把公告內的固定譯名與英文字串包成不翻譯的 span
+	function gtProtect(el) {
+		var terms = gtTerms(), map = {};
+		terms.forEach(function (p) { map[p[0]] = p[1]; });
+		var parts = terms.map(function (p) { return reEsc(p[0]); });
+		parts.push("[A-Za-z][\\w.,:;'’&+\\-\\/()!?]*(?:[ \\t]+[\\w.,:;'’&+\\-\\/()!?]+)*");
+		var re = new RegExp(parts.join('|'), 'g');
+		var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+		while (walker.nextNode()) if (!walker.currentNode.parentNode.closest('[translate="no"]:not(body)')) nodes.push(walker.currentNode);
+		nodes.forEach(function (node) {
+			var text = node.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+			re.lastIndex = 0;
+			while ((m = re.exec(text))) {
+				if (!m[0]) { re.lastIndex++; continue; }
+				if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+				var out = map[m[0]] || m[0];
+				// 換成英文譯名時，前後若緊接文字就補空格
+				if (map[m[0]] && /[A-Za-z]/.test(out)) {
+					if (m.index > 0 && /\S/.test(text.charAt(m.index - 1))) out = ' ' + out;
+					if (m.index + m[0].length < text.length && /\S/.test(text.charAt(m.index + m[0].length))) out += ' ';
+				}
+				var span = document.createElement('span');
+				span.className = 'notranslate';
+				span.setAttribute('translate', 'no');
+				span.textContent = out;
+				frag.appendChild(span);
+				last = m.index + m[0].length;
+			}
+			if (!last) return;
+			if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+			node.parentNode.replaceChild(frag, node);
+		});
+	}
+	// 民國年（例如「115 年度」）先換成西元，否則機器翻譯常會算錯
+	function gtRocYear(el) {
+		var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		while (walker.nextNode()) {
+			var n = walker.currentNode;
+			if (n.parentNode.closest('[translate="no"]:not(body)')) continue;
+			n.nodeValue = n.nodeValue.replace(/(^|[^\d])(1\d\d)(\s*)(學年度|年度|學年)/g, function (_, pre, y, sp, suf) {
+				return pre + (+y + 1911) + sp + suf;
+			});
+		}
+	}
+	// 翻譯結果放回頁面前，去掉可執行內容
+	function gtClean(html) {
+		var tpl = document.createElement('template');
+		tpl.innerHTML = html;
+		$$('script,style,iframe,object,embed,link,meta', tpl.content).forEach(function (e) { e.parentNode.removeChild(e); });
+		$$('*', tpl.content).forEach(function (e) {
+			Array.prototype.slice.call(e.attributes).forEach(function (a) {
+				if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) e.removeAttribute(a.name);
+			});
+		});
+		return tpl.innerHTML;
+	}
+	var gtCache = {};
+	function gtTranslate(els, tl) {
+		var key = function (el) { return tl + '|' + el.getAttribute('data-gt-src'); };
+		els.forEach(function (el) { el.setAttribute('data-gt-src', el.innerHTML); });
+		var todo = els.filter(function (el) { return gtCache[key(el)] == null; });
+		var done = function () {
+			if (lang() !== tl) return;
+			els.forEach(function (el) {
+				var out = gtCache[key(el)];
+				if (out == null || !el.isConnected) return;
+				el.innerHTML = out;
+				el.setAttribute('lang', HTML_LANG[tl]);
+			});
+		};
+		if (!todo.length) { done(); return; }
+		var body = todo.map(function (el) { return 'q=' + encodeURIComponent(el.innerHTML); }).join('&');
+		fetch('https://translate.googleapis.com/translate_a/t?client=gtx&dt=t&format=html&sl=' + GT_SOURCE + '&tl=' + tl, {
+			method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: body
+		}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (res) {
+			if (!Array.isArray(res)) res = [res];
+			todo.forEach(function (el, i) {
+				var v = res[i];
+				if (Array.isArray(v)) v = v[0];
+				if (typeof v === 'string') gtCache[key(el)] = gtClean(v);
+			});
+			done();
+		}).catch(function (e) { console.warn('[translate] 公告翻譯失敗，顯示中文原文', e); });
+	}
+	// 英日介面：把畫面上新出現的公告送去翻譯；中文介面不做事
+	function gtApply() {
+		var l = lang();
+		if (l === 'zh') return;
+		var fresh = $$('[data-gt]:not([data-gt-done])');
+		if (!fresh.length) return;
+		fresh.forEach(function (el) { el.setAttribute('data-gt-done', ''); gtRocYear(el); gtProtect(el); });
+		gtTranslate(fresh, l);
+	}
+	function gtWatch() {
+		if (!window.MutationObserver) return;
+		new MutationObserver(function () {
+			if (lang() === 'zh' || !$('[data-gt]:not([data-gt-done])')) return;
+			clearTimeout(gt.timer);
+			gt.timer = setTimeout(gtApply, 120);
+		}).observe($('#view'), { childList: true, subtree: true });
 	}
 	// 公告圖片：點擊放大（圖片本身已經包在連結裡的就交給連結）
 	var lightbox = null;
@@ -1078,6 +1214,7 @@
 			.catch(function (e) { console.warn('[site]', e); })
 			.then(function () {
 				renderProfile();
+				gtWatch();
 				render(false);
 				checkCv();
 				initCipher();

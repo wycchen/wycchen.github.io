@@ -116,7 +116,12 @@ python tools/dblp2md.py --no-preprints               # 不含 arXiv / ePrint
 - 本機圖片：放到 `news/images/`，內文寫 `![說明](images/檔名.jpg)`
 - 網路圖片：直接貼網址 `![說明](https://example.com/photo.jpg)`。有些網站禁止外部引用圖片（例如 Wikimedia），顯示不出來時請下載後改放 `news/images/`
 
-公告只寫中文；切到英文或日文介面時，公告內容一樣顯示中文。`pinned: true` 會置頂。要下架，從 `news/index.md` 刪掉那行即可。
+公告只寫中文；切到英文或日文介面時，公告標題與內文會用 Google 翻譯自動機器翻譯（只翻公告，其他內容都用人工三語版本）。翻譯時：
+
+- 人名、校名用 `content/site.md` 的固定譯名（`name_*`、`univ_*`、`univ_short_*`），不交給 Google
+- 英文字串（論文題目、期刊／會議、活動名稱如 AIS3、CTF）原樣保留
+- 民國年（例如「115 年度」）先換成西元再翻
+- 翻譯服務連不上時直接顯示中文原文`pinned: true` 會置頂。要下架，從 `news/index.md` 刪掉那行即可。
 
 ## 介面文字與配色
 
